@@ -1,0 +1,81 @@
+services:
+  namenode:
+    image: afbueno/bda:hadoop-namenode
+    container_name: hdfs-namenode
+    hostname: namenode
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    environment:
+      - CLUSTER_NAME=demo
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:9000
+      - HDFS_SITE_dfs_replication=1
+      - HDFS_NAMENODE_USER=root
+      - HDFS_DATANODE_USER=root
+      - JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+    volumes:
+      - ./data/namenode:/hadoop/dfs/name
+    networks: [hadoop]
+
+  datanode1:
+    image: afbueno/bda:hadoop-datanode
+    container_name: hdfs-datanode-1
+    hostname: datanode1
+    environment:
+      - CORE_CONF_fs_defaultFS=hdfs://namenode:9000
+      - SERVICE_PRECONDITION=namenode:9870
+      - HDFS_NAMENODE_USER=root
+      - HDFS_DATANODE_USER=root
+      - JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+    volumes:
+      - ./data/datanode1:/hadoop/dfs/data
+    ports:
+      - "9864:9864"
+    networks: [hadoop]
+
+  zookeeper:
+    image: zookeeper:3.4.14
+    container_name: hbase-zookeeper
+    hostname: zookeeper
+    ports:
+      - "2181:2181"
+    networks: [hadoop]
+
+  hbase-master:
+    image: bde2020/hbase-master:1.0.0-hbase1.2.6
+    container_name: hbase-master
+    hostname: hbase-master
+    depends_on:
+      - namenode
+      - zookeeper
+    ports:
+      - "16010:16010"
+      - "16000:16000"
+    environment:
+      - HBASE_CONF_hbase_rootdir=hdfs://namenode:9000/hbase
+      - HBASE_CONF_hbase_zookeeper_quorum=zookeeper
+      - HBASE_CONF_hbase_cluster_distributed=true
+      - HBASE_CONF_hbase_master_hostname=hbase-master
+      - SERVICE_PRECONDITION=namenode:9870 zookeeper:2181
+    networks: [hadoop]
+
+  hbase-regionserver:
+    image: bde2020/hbase-regionserver:1.0.0-hbase1.2.6
+    container_name: hbase-regionserver
+    hostname: hbase-regionserver
+    depends_on:
+      - hbase-master
+    ports:
+      - "16030:16030"
+    environment:
+      - HBASE_CONF_hbase_rootdir=hdfs://namenode:9000/hbase
+      - HBASE_CONF_hbase_zookeeper_quorum=zookeeper
+      - HBASE_CONF_hbase_cluster_distributed=true
+      - HBASE_CONF_hbase_regionserver_hostname=hbase-regionserver
+      - SERVICE_PRECONDITION=namenode:9870 zookeeper:2181 hbase-master:16000
+    networks: [hadoop]
+
+networks:
+  hadoop:
+    external: true
+    name: red_docker_hadoop

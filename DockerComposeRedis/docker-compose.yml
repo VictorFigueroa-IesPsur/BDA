@@ -1,0 +1,25 @@
+services:
+  # Servicio de Redis
+  redis:
+    image: redis
+    container_name: redis
+    networks:
+      - red_guestbook
+    # No se incluye "ports" porque no es necesario exponerlo a internet,
+    # la conexión se hace internamente en la red compartida.
+
+  # Servicio de la aplicación Guestbook
+  guestbook:
+    image: iesgn/guestbook
+    container_name: guestbook
+    ports:
+      - "5000:80"
+    networks:
+      - red_guestbook
+    depends_on:
+      - redis
+
+# Definición de la red compartida
+networks:
+  red_guestbook:
+    driver: bridge
