@@ -1,0 +1,19 @@
+DEVICE="router1"
+export INFLUX_HOST_URL="http://localhost:8086"
+export INFLUX_ORG="iespsur"
+export INFLUX_TOKEN="EFWerM3TXUxogUZ78D1AL_dqC4RNJhIkvO1DhSJkXT40DMWtZfVsvOWbZ0ilKCIxQHU_1S7YZewNMEdhxvL_VQ=="
+
+while true; do
+  TS=$(date +%s%N)                               # ns
+  VAL=$(python3 - <<'PY'
+import random; v=random.uniform(20,120)
+print(f"{v:.2f}")
+PY
+  )
+  echo "traffic,device=${DEVICE} value=${VAL} ${TS}" | \
+  influx write --bucket trafico_raw --org "$INFLUX_ORG" \
+               --precision ns --format lp \
+               --host "$INFLUX_HOST_URL" --token "$INFLUX_TOKEN"
+  sleep 1
+done
+

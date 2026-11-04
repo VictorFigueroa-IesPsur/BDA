@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+export INFLUX_HOST_URL="http://localhost:8086"
+export INFLUX_ORG="iespsur"
+export INFLUX_TOKEN="EFWerM3TXUxogUZ78D1AL_dqC4RNJhIkvO1DhSJkXT40DMWtZfVsvOWbZ0ilKCIxQHU_1S7YZewNMEdhxvL_VQ=="
+
+# Lista de dispositivos simulados
+DEVICES=("router1" "router2")
+
+# Función que genera un valor aleatorio con rango controlado
+rand() {
+  python3 - "$@" <<'PY'
+import random, sys
+low, high = float(sys.argv[1]), float(sys.argv[2])
+print(f"{random.uniform(low, high):.2f}")
+PY
+}
+
+while true; do
+  TS=$(date +%s%N)  # timestamp en nanosegundos
+
+  for DEVICE in "${DEVICES[@]}"; do
+    # Valores simulados con ligeras diferencias entre routers
+    TRAFFIC_IN=$(rand 50 200)
+    TRAFFIC_OUT=$(rand 40 180)
+    LATENCY=$(rand 5 50)
+
+    # Enviar las tres métricas en formato Line Protocol
+    cat <<EOF | influx write --bucket trafico_raw --org "$INFLUX_ORG" \
+      --precision ns --format lp \
+      --host "$INFLUX_HOST_URL" --token "$INFLUX_TOKEN"
+traffic,device=${DEVICE} traffic_in=${TRAFFIC_IN} ${TS}
+traffic,device=${DEVICE} traffic_out=${TRAFFIC_OUT} ${TS}
+traffic,device=${DEVICE} latency=${LATENCY} ${TS}
+EOF
+  done
+
+  echo "Enviados datos de ${#DEVICES[@]} routers a $(date '+%H:%M:%S')"
+  sleep 1
+done
+
